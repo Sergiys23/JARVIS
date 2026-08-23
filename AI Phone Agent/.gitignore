@@ -81,3 +81,26 @@ lint/generated/
 lint/outputs/
 lint/tmp/
 # lint/reports/
+
+# Android / Gradle
+.gradle/
+build/
+**/build/
+
+# Android Studio
+.idea/
+*.iml
+
+# Local configuration
+local.properties
+
+# Build reports
+reports/
+
+# IDE / Codex
+.cg/
+
+# Signing keys and credentials
+*.keystore
+*.jks
+release.properties
