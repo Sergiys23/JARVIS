@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+**/build/
+
+# Android Studio
+.idea/
+*.iml
+
+# Local SDK configuration
+local.properties
+
+# IDE / generated metadata
+.cg/
+
+# Reports
+**/reports/
+
+# Signing keys and credentials
+*.keystore
+*.jks
+release.properties
+
+# OS files
+.DS_Store
+Thumbs.db
