@@ -1,10 +1,18 @@
 package com.isado.aiphoneagent
 
+import android.Manifest
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import com.isado.aiphoneagent.databinding.ActivityMainBinding
 import java.util.concurrent.Executors
 
@@ -15,6 +23,18 @@ class MainActivity : AppCompatActivity() {
     private val networkExecutor = Executors.newSingleThreadExecutor()
     private lateinit var secureStore: PrometheusSecureStore
     private val conversation = mutableListOf<Pair<String, String>>()
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        updatePermissionStatus()
+        val denied = it.filterValues { granted -> !granted }.keys
+        if (denied.isEmpty()) {
+            Toast.makeText(this, "Запитані дозволи надано.", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, "Частину дозволів не надано. Їх можна змінити в налаштуваннях Android.", Toast.LENGTH_LONG).show()
+        }
+    }
 
     private val screenUpdater = object : Runnable {
         override fun run() {
@@ -29,12 +49,41 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         secureStore = PrometheusSecureStore(this)
         binding.serverUrlInput.setText(secureStore.get("server_url"))
-        // Never prefill the password field with the stored device token.
         setupButtons()
+        updatePermissionStatus()
         handler.post(screenUpdater)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (_binding != null) updatePermissionStatus()
+    }
+
     private fun setupButtons() {
+        binding.requestPermissionsButton.setOnClickListener {
+            val requested = mutableListOf(
+                Manifest.permission.RECORD_AUDIO,
+                Manifest.permission.CAMERA,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            )
+            if (Build.VERSION.SDK_INT >= 33) {
+                requested.add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            val missing = requested.distinct().filter {
+                ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+            }
+            if (missing.isEmpty()) {
+                Toast.makeText(this, "Усі запитані системні дозволи вже надані.", Toast.LENGTH_SHORT).show()
+            } else {
+                permissionLauncher.launch(missing.toTypedArray())
+            }
+        }
+
+        binding.accessibilitySettingsButton.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+
         binding.saveConnectionButton.setOnClickListener {
             val url = binding.serverUrlInput.text.toString().trim().trimEnd('/')
             val token = binding.deviceTokenInput.text.toString().trim()
@@ -66,6 +115,29 @@ class MainActivity : AppCompatActivity() {
         binding.homeButton.setOnClickListener { executeCommand("додому") }
     }
 
+    private fun updatePermissionStatus() {
+        val checks = mutableListOf(
+            "Мікрофон" to Manifest.permission.RECORD_AUDIO,
+            "Камера" to Manifest.permission.CAMERA,
+            "Геолокація" to Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+        if (Build.VERSION.SDK_INT >= 33) checks.add("Сповіщення" to Manifest.permission.POST_NOTIFICATIONS)
+        val lines = checks.map { (label, permission) ->
+            val granted = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+            "${if (granted) "✓" else "○"} $label: ${if (granted) "дозволено" else "не надано"}"
+        }.toMutableList()
+
+        val enabledServices = Settings.Secure.getString(
+            contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ).orEmpty()
+        val serviceName = ComponentName(this, AIAccessibilityService::class.java).flattenToString()
+        val accessibilityEnabled = enabledServices.split(':').any { it.equals(serviceName, ignoreCase = true) }
+        lines.add("${if (accessibilityEnabled) "✓" else "○"} Керування телефоном: ${if (accessibilityEnabled) "увімкнено" else "не увімкнено"}")
+        lines.add("○ Демонстрація екрана: запускатиметься окремим системним підтвердженням")
+        lines.add("○ Файли: доступ надаватиметься окремо для вибраних документів")
+        binding.permissionsStatusText.text = lines.joinToString("\n")
+    }
+
     private fun isDeviceCommand(command: String): Boolean {
         val value = command.trim().lowercase()
         return value in setOf("назад", "додому", "онови екран", "оновити екран") ||
@@ -90,13 +162,11 @@ class MainActivity : AppCompatActivity() {
             askCloudAssistant(command)
             return
         }
-
         val service = AIAccessibilityService.instance
         if (service == null) {
             showResult("Сервіс керування телефоном не підключений. Увімкни ПРОМЕТЕЙ у системних налаштуваннях Спеціальних можливостей.")
             return
         }
-
         val normalized = command.trim().lowercase()
         when {
             normalized == "назад" || normalized.contains("повернись назад") ||
@@ -138,7 +208,6 @@ class MainActivity : AppCompatActivity() {
             showResult("Хмарне ядро не налаштоване. Вкажи HTTPS-адресу backend і токен пристрою, потім збережи підключення.")
             return
         }
-
         binding.executeButton.isEnabled = false
         binding.aiResultText.text = "ПРОМЕТЕЙ обробляє повідомлення…"
         val historySnapshot = conversation.toList()
@@ -169,7 +238,7 @@ class MainActivity : AppCompatActivity() {
     private fun updateScreen() {
         val connected = AIAccessibilityService.serviceConnected
         binding.statusText.text = if (connected) "🟢 КЕРУВАННЯ ТЕЛЕФОНОМ ПІДКЛЮЧЕНО" else "⚪ КЕРУВАННЯ ТЕЛЕФОНОМ НЕ ПІДКЛЮЧЕНО"
-        binding.eventsText.text = "ПОДІЙ: ${AIAccessibilityService.eventCount}"
+        binding.eventsText.text = "ПОДІЇ: ${AIAccessibilityService.eventCount}"
         val screen = AIAccessibilityService.latestScreen
         binding.screenText.text = if (screen.isBlank()) "ДАНІ ЕКРАНА ПОКИ НЕДОСТУПНІ" else "ДАНІ ЕКРАНА (доступні сервісу):\n\n$screen"
     }
