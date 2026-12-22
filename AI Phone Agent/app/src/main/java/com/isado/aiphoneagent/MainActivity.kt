@@ -58,8 +58,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     ) {
         updatePermissionStatus()
         val denied = it.filterValues { granted -> !granted }.keys
-        if (denied.isEmpty()) Toast.makeText(this, "Запитані дозволи надано.", Toast.LENGTH_SHORT).show()
-        else Toast.makeText(this, "Частину дозволів не надано. Їх можна змінити в налаштуваннях Android.", Toast.LENGTH_LONG).show()
+        if (denied.isEmpty()) {
+            Toast.makeText(this, "Запитані дозволи надано.", Toast.LENGTH_SHORT).show()
+            if (!voiceSessionActive && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                startVoiceSession()
+            }
+        } else Toast.makeText(this, "Частину дозволів не надано. Їх можна змінити в налаштуваннях Android.", Toast.LENGTH_LONG).show()
     }
 
     private val screenUpdater = object : Runnable {
@@ -157,6 +161,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun startVoiceSession() {
         if (voiceSessionActive) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            permissionLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+            return
+        }
         voiceSessionActive = true
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
