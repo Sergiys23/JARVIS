@@ -36,6 +36,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var recognitionInProgress = false
     private var torchOn = false
     private var awaitingTorchDecision = false
+    private var awaitingTorchEnableConfirmation = false
     private var torchCameraId: String? = null
 
     private val torchCheck = Runnable {
@@ -204,6 +205,19 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun handleVoiceCommand(raw: String) {
         val command = raw.lowercase(Locale.forLanguageTag("uk-UA")).trim()
+        if (awaitingTorchEnableConfirmation) {
+            awaitingTorchEnableConfirmation = false
+            when {
+                command.contains("так") || command.contains("увімк") || command.contains("давай") || command.contains("потрібно") ->
+                    setTorch(true, "Зрозумів. Вмикаю ліхтарик.")
+                command.contains("ні") || command.contains("не треба") || command.contains("не потрібно") ->
+                    speak("Добре, ліхтарик не вмикаю.")
+                else -> {
+                    speak("Не впевнений, що ти хочеш увімкнути ліхтарик. Не вмикаю.")
+                }
+            }
+            return
+        }
         if (awaitingTorchDecision) {
             awaitingTorchDecision = false
             handler.removeCallbacks(torchCheck)
@@ -221,6 +235,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             return
         }
         when {
+            command.contains("темно") || command.contains("нічого не бачу") ||
+                command.contains("погане освітлення") || command.contains("не вистачає світла") -> {
+                awaitingTorchEnableConfirmation = true
+                speak("Схоже, тобі бракує світла. Увімкнути ліхтарик?")
+            }
             command.contains("ліхтар") && (command.contains("увімк") || command.contains("включ") || command.contains("запали")) ->
                 setTorch(true, "Вмикаю ліхтарик.")
             command.contains("ліхтар") && (command.contains("вимк") || command.contains("погаси")) ->
@@ -246,6 +265,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             torchOn = enabled
             handler.removeCallbacks(torchCheck)
             awaitingTorchDecision = false
+            awaitingTorchEnableConfirmation = false
             if (enabled) handler.postDelayed(torchCheck, 120000)
             speak(response)
             binding.voiceStatusText.text = response
