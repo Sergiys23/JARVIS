@@ -48,7 +48,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     setTorch(false, "Не отримав відповіді. Ліхтарик вимкнено для економії заряду.")
                 }
             }, 15000)
-            handler.postDelayed({ if (awaitingTorchDecision) startVoiceRecognition() }, 900)
+            handler.postDelayed({ if (awaitingTorchDecision && !voiceSessionActive) startVoiceRecognition() }, 900)
         }
     }
 
