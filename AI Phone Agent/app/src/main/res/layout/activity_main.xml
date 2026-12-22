@@ -26,11 +26,11 @@
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ГОЛОСОВЕ КЕРУВАННЯ"
             android:textStyle="bold" android:textSize="18sp" android:paddingTop="16dp"/>
         <TextView android:id="@+id/voiceStatusText" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Натисни мікрофон і скажи команду українською." android:textSize="14sp" android:padding="8dp"/>
+            android:text="Почни розмову один раз. Далі говори природно, без ключового слова та без ручного введення команд." android:textSize="14sp" android:padding="8dp"/>
         <Button android:id="@+id/voiceButton" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="🎙 ГОВОРИТИ З ПРОМЕТЕЄМ" android:textSize="18sp" android:minHeight="64dp"/>
+            android:text="🎙 ПОЧАТИ РОЗМОВУ" android:textSize="18sp" android:minHeight="64dp"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Приклади: «Увімкни ліхтарик», «Вимкни ліхтарик», «Назад», «Додому», «Прокрути вниз»."
+            android:text="ПРОМЕТЕЙ слухатиме після кожної відповіді, доки ти не завершиш розмову. У фоні сесія поки зупиняється."
             android:textSize="13sp" android:paddingBottom="12dp"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ПІДКЛЮЧЕННЯ ДО ХМАРНОГО ЯДРА"
             android:textStyle="bold" android:textSize="16sp" android:paddingTop="12dp"/>
