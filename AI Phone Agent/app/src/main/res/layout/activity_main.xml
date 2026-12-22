@@ -42,6 +42,36 @@
             android:gravity="center"
             android:padding="8dp"/>
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ПІДКЛЮЧЕННЯ ДО ХМАРНОГО ЯДРА"
+            android:textStyle="bold"
+            android:textSize="16sp"
+            android:paddingTop="12dp" />
+
+        <EditText
+            android:id="@+id/serverUrlInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="HTTPS адреса сервера"
+            android:inputType="textUri"
+            android:singleLine="true" />
+
+        <EditText
+            android:id="@+id/deviceTokenInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Токен пристрою (не OpenAI API key)"
+            android:inputType="textPassword"
+            android:singleLine="true" />
+
+        <Button
+            android:id="@+id/saveConnectionButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ЗБЕРЕГТИ ЗАХИЩЕНЕ ПІДКЛЮЧЕННЯ" />
+
         <EditText
             android:id="@+id/commandInput"
             android:layout_width="match_parent"
