@@ -32,6 +32,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var speechRecognizer: SpeechRecognizer? = null
     private var textToSpeech: TextToSpeech? = null
     private var ttsReady = false
+    private var voiceSessionActive = false
+    private var recognitionInProgress = false
     private var torchOn = false
     private var awaitingTorchDecision = false
     private var torchCameraId: String? = null
@@ -88,7 +90,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 binding.voiceStatusText.text = "Український голос недоступний у системному TTS."
             } else {
                 textToSpeech?.setSpeechRate(0.96f)
-                binding.voiceStatusText.text = "Голосовий модуль готовий. Натисни мікрофон і говори."
+                textToSpeech?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) {
+                        handler.post { if (voiceSessionActive) scheduleNextListening() }
+                    }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        handler.post { if (voiceSessionActive) scheduleNextListening() }
+                    }
+                })
+                binding.voiceStatusText.text = "Голосовий модуль готовий. Натисни «Почати розмову»."
             }
         } else binding.voiceStatusText.text = "Не вдалося запустити синтез мовлення."
     }
@@ -105,31 +117,65 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).also { recognizer ->
             recognizer.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) { binding.voiceStatusText.text = "Слухаю… говори." }
+                override fun onReadyForSpeech(params: Bundle?) {
+                    recognitionInProgress = true
+                    binding.voiceStatusText.text = "🟢 Слухаю. Говори природно, без ключового слова."
+                }
                 override fun onBeginningOfSpeech() { binding.voiceStatusText.text = "Розпізнаю голос…" }
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
                 override fun onEndOfSpeech() { binding.voiceStatusText.text = "Обробляю сказане…" }
                 override fun onError(error: Int) {
+                    recognitionInProgress = false
                     binding.voiceStatusText.text = when (error) {
-                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Не розібрав. Натисни мікрофон і повтори."
+                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Не почув фразу. Продовжую слухати…"
                         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Немає дозволу на мікрофон."
-                        else -> "Помилка розпізнавання ($error). Спробуй ще раз."
+                        else -> "Помилка розпізнавання ($error)."
                     }
                     if (awaitingTorchDecision) {
                         awaitingTorchDecision = false
                         setTorch(false, "Не вдалося отримати відповідь. Ліхтарик вимкнено.")
+                    } else if (voiceSessionActive && error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                        scheduleNextListening(500)
+                    } else if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                        stopVoiceSession("Немає дозволу на мікрофон.")
                     }
                 }
                 override fun onResults(results: Bundle?) {
+                    recognitionInProgress = false
                     val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                    binding.voiceStatusText.text = if (spoken.isBlank()) "Не почув команду." else "Ти сказав: $spoken"
+                    binding.voiceStatusText.text = if (spoken.isBlank()) "Не почув фразу." else "Ти: $spoken"
                     if (spoken.isNotBlank()) handleVoiceCommand(spoken)
+                    else if (voiceSessionActive) scheduleNextListening(350)
                 }
                 override fun onPartialResults(partialResults: Bundle?) {}
                 override fun onEvent(eventType: Int, params: Bundle?) {}
             })
         }
+    }
+
+    private fun startVoiceSession() {
+        if (voiceSessionActive) return
+        voiceSessionActive = true
+        binding.voiceButton.text = "■ ЗАВЕРШИТИ РОЗМОВУ"
+        binding.voiceStatusText.text = "Розмову розпочато. Говори звичайно, без звертання на ім'я."
+        startVoiceRecognition()
+    }
+
+    private fun stopVoiceSession(message: String = "Голосову розмову завершено.") {
+        voiceSessionActive = false
+        recognitionInProgress = false
+        try { speechRecognizer?.cancel() } catch (_: Exception) {}
+        try { textToSpeech?.stop() } catch (_: Exception) {}
+        binding.voiceButton.text = "🎙 ПОЧАТИ РОЗМОВУ"
+        binding.voiceStatusText.text = message
+    }
+
+    private fun scheduleNextListening(delayMs: Long = 650) {
+        if (!voiceSessionActive) return
+        handler.postDelayed({
+            if (voiceSessionActive && !recognitionInProgress) startVoiceRecognition()
+        }, delayMs)
     }
 
     private fun startVoiceRecognition() {
@@ -149,11 +195,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         try {
             speechRecognizer?.startListening(intent)
-            binding.voiceButton.isEnabled = false
-            handler.postDelayed({ binding.voiceButton.isEnabled = true }, 5000)
         } catch (error: Exception) {
+            recognitionInProgress = false
             binding.voiceStatusText.text = "Не вдалося запустити мікрофон: ${error.message}"
-            binding.voiceButton.isEnabled = true
+            if (voiceSessionActive) scheduleNextListening(1200)
         }
     }
 
@@ -212,12 +257,19 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun speak(text: String) {
-        if (ttsReady) textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "prometheus_voice")
         binding.aiResultText.text = text
+        if (ttsReady) {
+            textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "prometheus_voice")
+        } else if (voiceSessionActive) {
+            scheduleNextListening(900)
+        }
     }
 
     private fun setupButtons() {
-        binding.voiceButton.setOnClickListener { startVoiceRecognition() }
+        binding.voiceButton.setOnClickListener {
+            if (voiceSessionActive) stopVoiceSession()
+            else startVoiceSession()
+        }
         binding.requestPermissionsButton.setOnClickListener {
             val requested = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA,
                 Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
@@ -338,6 +390,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         binding.eventsText.text = "ПОДІЇ: ${AIAccessibilityService.eventCount}"
         val screen = AIAccessibilityService.latestScreen
         binding.screenText.text = if (screen.isBlank()) "ДАНІ ЕКРАНА ПОКИ НЕДОСТУПНІ" else "ДАНІ ЕКРАНА (доступні сервісу):\n\n$screen"
+    }
+
+    override fun onPause() {
+        if (voiceSessionActive) stopVoiceSession("Розмову призупинено: застосунок перейшов у фон.")
+        super.onPause()
     }
 
     override fun onDestroy() {
