@@ -30,7 +30,7 @@
         <Button android:id="@+id/voiceButton" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="🎙 ПОЧАТИ РОЗМОВУ" android:textSize="18sp" android:minHeight="64dp"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="ПРОМЕТЕЙ слухатиме після кожної відповіді, доки ти не завершиш розмову. У фоні сесія поки зупиняється."
+            android:text="ПРОМЕТЕЙ слухатиме після кожної відповіді, доки ти не завершиш розмову. Фонова робота експериментальна й залежить від обмежень Android."
             android:textSize="13sp" android:paddingBottom="12dp"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ПІДКЛЮЧЕННЯ ДО ХМАРНОГО ЯДРА"
             android:textStyle="bold" android:textSize="16sp" android:paddingTop="12dp"/>
