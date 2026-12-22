@@ -158,6 +158,19 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun startVoiceSession() {
         if (voiceSessionActive) return
         voiceSessionActive = true
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            permissionLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.RECORD_AUDIO))
+        }
+        try {
+            ContextCompat.startForegroundService(this, Intent(this, VoiceSessionService::class.java).apply {
+                action = VoiceSessionService.ACTION_START
+            })
+        } catch (error: Exception) {
+            voiceSessionActive = false
+            binding.voiceStatusText.text = "Не вдалося запустити фонову сесію: ${error.message}"
+            return
+        }
         binding.voiceButton.text = "■ ЗАВЕРШИТИ РОЗМОВУ"
         binding.voiceStatusText.text = "Розмову розпочато. Говори звичайно, без звертання на ім'я."
         startVoiceRecognition()
@@ -166,6 +179,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun stopVoiceSession(message: String = "Голосову розмову завершено.") {
         voiceSessionActive = false
         recognitionInProgress = false
+        try {
+            startService(Intent(this, VoiceSessionService::class.java).apply { action = VoiceSessionService.ACTION_STOP })
+        } catch (_: Exception) {}
         try { speechRecognizer?.cancel() } catch (_: Exception) {}
         try { textToSpeech?.stop() } catch (_: Exception) {}
         binding.voiceButton.text = "🎙 ПОЧАТИ РОЗМОВУ"
@@ -413,7 +429,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     override fun onPause() {
-        if (voiceSessionActive) stopVoiceSession("Розмову призупинено: застосунок перейшов у фон.")
+        // The foreground service keeps the user-started session visible while the app is backgrounded.
         super.onPause()
     }
 
