@@ -8,141 +8,49 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="24dp">
-        <TextView
-            android:id="@+id/titleText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="ПРОМЕТЕЙ"
-            android:textSize="30sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:paddingBottom="16dp"/>
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="ЦЕНТР ДОСТУПУ ДО ПРИСТРОЮ"
-            android:textStyle="bold"
-            android:textSize="18sp"
-            android:paddingTop="8dp"/>
-        <TextView
-            android:id="@+id/permissionsStatusText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Перевірка дозволів…"
-            android:textSize="15sp"
-            android:padding="10dp"/>
-        <Button
-            android:id="@+id/requestPermissionsButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="НАЛАШТУВАТИ ДОЗВОЛИ"/>
-        <Button
-            android:id="@+id/accessibilitySettingsButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="НАЛАШТУВАТИ КЕРУВАННЯ ТЕЛЕФОНОМ"/>
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+        <TextView android:id="@+id/titleText" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="ПРОМЕТЕЙ" android:textSize="30sp" android:textStyle="bold" android:gravity="center" android:paddingBottom="16dp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ЦЕНТР ДОСТУПУ ДО ПРИСТРОЮ"
+            android:textStyle="bold" android:textSize="18sp" android:paddingTop="8dp"/>
+        <TextView android:id="@+id/permissionsStatusText" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Перевірка дозволів…" android:textSize="15sp" android:padding="10dp"/>
+        <Button android:id="@+id/requestPermissionsButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="НАЛАШТУВАТИ ДОЗВОЛИ"/>
+        <Button android:id="@+id/accessibilitySettingsButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="НАЛАШТУВАТИ КЕРУВАННЯ ТЕЛЕФОНОМ"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="Камера, мікрофон і геолокація запитуються лише за твоєю згодою. Доступ до екрана запускається окремим системним підтвердженням. Доступ до SMS, дзвінків і контактів не запитується."
-            android:textSize="13sp"
-            android:paddingBottom="12dp"/>
-        <TextView
-            android:id="@+id/statusText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="КЕРУВАННЯ ТЕЛЕФОНОМ НЕ ПІДКЛЮЧЕНО"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:padding="8dp"/>
-        <TextView
-            android:id="@+id/eventsText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="ПОДІЇ: 0"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:padding="8dp"/>
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="ПІДКЛЮЧЕННЯ ДО ХМАРНОГО ЯДРА"
-            android:textStyle="bold"
-            android:textSize="16sp"
-            android:paddingTop="12dp" />
-        <EditText
-            android:id="@+id/serverUrlInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="HTTPS адреса сервера"
-            android:inputType="textUri"
-            android:singleLine="true" />
-        <EditText
-            android:id="@+id/deviceTokenInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Токен пристрою (не OpenAI API key)"
-            android:inputType="textPassword"
-            android:singleLine="true" />
-        <Button
-            android:id="@+id/saveConnectionButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="ЗБЕРЕГТИ ЗАХИЩЕНЕ ПІДКЛЮЧЕННЯ" />
-        <EditText
-            android:id="@+id/commandInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Введи команду..."
-            android:textSize="20sp"
-            android:inputType="text"
-            android:padding="12dp"/>
-        <Button
-            android:id="@+id/executeButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="ВИКОНАТИ КОМАНДУ"
-            android:textSize="18sp"
-            android:layout_marginTop="12dp"/>
-        <Button
-            android:id="@+id/refreshButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="ОНОВИТИ ЕКРАН"
-            android:textSize="18sp"/>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-            <Button
-                android:id="@+id/backButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="← НАЗАД"/>
-            <Button
-                android:id="@+id/homeButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="⌂ HOME"/>
+            android:textSize="13sp" android:paddingBottom="12dp"/>
+        <TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="КЕРУВАННЯ ТЕЛЕФОНОМ НЕ ПІДКЛЮЧЕНО" android:textSize="18sp" android:textStyle="bold" android:gravity="center" android:padding="8dp"/>
+        <TextView android:id="@+id/eventsText" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="ПОДІЇ: 0" android:textSize="18sp" android:textStyle="bold" android:gravity="center" android:padding="8dp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ГОЛОСОВЕ КЕРУВАННЯ"
+            android:textStyle="bold" android:textSize="18sp" android:paddingTop="16dp"/>
+        <TextView android:id="@+id/voiceStatusText" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Натисни мікрофон і скажи команду українською." android:textSize="14sp" android:padding="8dp"/>
+        <Button android:id="@+id/voiceButton" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="🎙 ГОВОРИТИ З ПРОМЕТЕЄМ" android:textSize="18sp" android:minHeight="64dp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Приклади: «Увімкни ліхтарик», «Вимкни ліхтарик», «Назад», «Додому», «Прокрути вниз»."
+            android:textSize="13sp" android:paddingBottom="12dp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ПІДКЛЮЧЕННЯ ДО ХМАРНОГО ЯДРА"
+            android:textStyle="bold" android:textSize="16sp" android:paddingTop="12dp"/>
+        <EditText android:id="@+id/serverUrlInput" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="HTTPS адреса сервера" android:inputType="textUri" android:singleLine="true"/>
+        <EditText android:id="@+id/deviceTokenInput" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="Токен пристрою (не OpenAI API key)" android:inputType="textPassword" android:singleLine="true"/>
+        <Button android:id="@+id/saveConnectionButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ЗБЕРЕГТИ ЗАХИЩЕНЕ ПІДКЛЮЧЕННЯ"/>
+        <EditText android:id="@+id/commandInput" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="Текстове введення (необов'язково)" android:textSize="18sp" android:inputType="text" android:padding="12dp"/>
+        <Button android:id="@+id/executeButton" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="ВИКОНАТИ ТЕКСТОВУ КОМАНДУ" android:textSize="18sp" android:layout_marginTop="12dp"/>
+        <Button android:id="@+id/refreshButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ОНОВИТИ ЕКРАН" android:textSize="18sp"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <Button android:id="@+id/backButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="← НАЗАД"/>
+            <Button android:id="@+id/homeButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="⌂ HOME"/>
         </LinearLayout>
-        <TextView
-            android:id="@+id/aiResultText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="ПРОМЕТЕЙ готовий"
-            android:textSize="18sp"
-            android:paddingTop="16dp"
-            android:paddingBottom="16dp"/>
-        <TextView
-            android:id="@+id/screenText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="ДАНІ ЕКРАНА ПОКИ НЕДОСТУПНІ"
-            android:textSize="16sp"
-            android:fontFamily="monospace"/>
+        <TextView android:id="@+id/aiResultText" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="ПРОМЕТЕЙ готовий" android:textSize="18sp" android:paddingTop="16dp" android:paddingBottom="16dp"/>
+        <TextView android:id="@+id/screenText" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="ДАНІ ЕКРАНА ПОКИ НЕДОСТУПНІ" android:textSize="16sp" android:fontFamily="monospace"/>
     </LinearLayout>
 </ScrollView>
