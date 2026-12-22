@@ -6,384 +6,178 @@ import android.os.Looper
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.isado.aiphoneagent.databinding.ActivityMainBinding
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
-
     private var _binding: ActivityMainBinding? = null
+    private val binding get() = checkNotNull(_binding)
+    private val handler = Handler(Looper.getMainLooper())
+    private val networkExecutor = Executors.newSingleThreadExecutor()
+    private lateinit var secureStore: PrometheusSecureStore
+    private val conversation = mutableListOf<Pair<String, String>>()
 
-    private val binding: ActivityMainBinding
-        get() = checkNotNull(_binding)
-
-    private val handler =
-        Handler(Looper.getMainLooper())
-
-    private val screenUpdater =
-        object : Runnable {
-
-            override fun run() {
-
-                updateScreen()
-
-                handler.postDelayed(
-                    this,
-                    500
-                )
-            }
+    private val screenUpdater = object : Runnable {
+        override fun run() {
+            updateScreen()
+            handler.postDelayed(this, 1000)
         }
+    }
 
-    override fun onCreate(
-        savedInstanceState: Bundle?
-    ) {
-
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        _binding =
-            ActivityMainBinding.inflate(
-                layoutInflater
-            )
-
+        _binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
+        secureStore = PrometheusSecureStore(this)
+        binding.serverUrlInput.setText(secureStore.get("server_url"))
+        // Never prefill the password field with the stored device token.
         setupButtons()
-
-        handler.post(
-            screenUpdater
-        )
+        handler.post(screenUpdater)
     }
 
     private fun setupButtons() {
-
-        binding.executeButton.setOnClickListener {
-
-            val command =
-                binding.commandInput.text
-                    .toString()
-                    .trim()
-
-            if (command.isEmpty()) {
-
-                Toast.makeText(
-                    this,
-                    "Введи команду",
-                    Toast.LENGTH_SHORT
-                ).show()
-
+        binding.saveConnectionButton.setOnClickListener {
+            val url = binding.serverUrlInput.text.toString().trim().trimEnd('/')
+            val token = binding.deviceTokenInput.text.toString().trim()
+            if (!url.startsWith("https://") || token.length < 32) {
+                showResult("Потрібні HTTPS-адреса та токен пристрою довжиною щонайменше 32 символи.")
                 return@setOnClickListener
             }
+            try {
+                secureStore.put("server_url", url)
+                secureStore.put("device_token", token)
+                binding.deviceTokenInput.text?.clear()
+                showResult("Захищені налаштування збережено в Android Keystore.")
+            } catch (error: Exception) {
+                showResult("Не вдалося зберегти налаштування: ${error.message ?: "помилка сховища"}")
+            }
+        }
 
+        binding.executeButton.setOnClickListener {
+            val command = binding.commandInput.text.toString().trim()
+            if (command.isEmpty()) {
+                Toast.makeText(this, "Введи повідомлення або команду", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            binding.commandInput.text?.clear()
             executeCommand(command)
         }
-
-        binding.refreshButton.setOnClickListener {
-
-            updateScreen()
-        }
-
-        binding.backButton.setOnClickListener {
-
-            executeCommand("назад")
-        }
-
-        binding.homeButton.setOnClickListener {
-
-            executeCommand("додому")
-        }
+        binding.refreshButton.setOnClickListener { updateScreen() }
+        binding.backButton.setOnClickListener { executeCommand("назад") }
+        binding.homeButton.setOnClickListener { executeCommand("додому") }
     }
 
-    private fun executeCommand(
-        command: String
-    ) {
+    private fun isDeviceCommand(command: String): Boolean {
+        val value = command.trim().lowercase()
+        return value in setOf("назад", "додому", "онови екран", "оновити екран") ||
+            value.contains("повернись назад") ||
+            value.contains("поверни назад") ||
+            value.contains("головний екран") ||
+            value.contains("на головну") ||
+            value.contains("прокрути вниз") ||
+            value.contains("гортай вниз") ||
+            value.contains("скроль вниз") ||
+            value.contains("прокрути вгору") ||
+            value.contains("гортай вгору") ||
+            value.contains("скроль вгору") ||
+            value.startsWith("натисни ") ||
+            value.startsWith("відкрий ") ||
+            value.startsWith("введи ") ||
+            value.startsWith("напиши ")
+    }
 
-        val service =
-            AIAccessibilityService.instance
+    private fun executeCommand(command: String) {
+        if (!isDeviceCommand(command)) {
+            askCloudAssistant(command)
+            return
+        }
 
+        val service = AIAccessibilityService.instance
         if (service == null) {
-
-            binding.aiResultText.text =
-                "🔴 Accessibility Service не підключений"
-
+            showResult("Сервіс керування телефоном не підключений. Увімкни ПРОМЕТЕЙ у системних налаштуваннях Спеціальних можливостей.")
             return
         }
 
-        val normalized =
-            command
-                .trim()
-                .lowercase()
-
+        val normalized = command.trim().lowercase()
         when {
-
-            normalized == "назад" ||
-                    normalized.contains("повернись назад") ||
-                    normalized.contains("поверни назад") -> {
-
-                service.performGlobalAction(
-                    1
-                )
-
-                showResult(
-                    "← Виконано: назад"
-                )
+            normalized == "назад" || normalized.contains("повернись назад") ||
+                normalized.contains("поверни назад") -> {
+                val success = service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+                showResult(if (success) "Виконано: назад" else "Android відхилив дію «назад».")
             }
-
-            normalized == "додому" ||
-                    normalized.contains("головний екран") ||
-                    normalized.contains("на головну") -> {
-
-                service.performGlobalAction(
-                    2
-                )
-
-                showResult(
-                    "⌂ Виконано: головний екран"
-                )
+            normalized == "додому" || normalized.contains("головний екран") ||
+                normalized.contains("на головну") -> {
+                val success = service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
+                showResult(if (success) "Виконано: головний екран" else "Android відхилив перехід на головний екран.")
             }
-
-            normalized.contains("прокрути вниз") ||
-                    normalized.contains("гортай вниз") ||
-                    normalized.contains("скроль вниз") -> {
-
-                val result =
-                    service.executeAction(
-                        """
-                        {
-                            "action": "SCROLL_FORWARD",
-                            "value": ""
-                        }
-                        """.trimIndent()
-                    )
-
-                showResult(result)
-            }
-
-            normalized.contains("прокрути вгору") ||
-                    normalized.contains("гортай вгору") ||
-                    normalized.contains("скроль вгору") -> {
-
-                val result =
-                    service.executeAction(
-                        """
-                        {
-                            "action": "SCROLL_BACKWARD",
-                            "value": ""
-                        }
-                        """.trimIndent()
-                    )
-
-                showResult(result)
-            }
-
-            normalized.startsWith("натисни ") -> {
-
-                val target =
-                    command
-                        .substringAfter(
-                            "натисни ",
-                            ""
-                        )
-                        .trim()
-
-                clickElement(
-                    service,
-                    target
-                )
-            }
-
-            normalized.startsWith("відкрий ") -> {
-
-                val target =
-                    command
-                        .substringAfter(
-                            "відкрий ",
-                            ""
-                        )
-                        .trim()
-
-                clickElement(
-                    service,
-                    target
-                )
-            }
-
-            normalized.startsWith("введи ") -> {
-
-                val text =
-                    command
-                        .substringAfter(
-                            "введи ",
-                            ""
-                        )
-                        .trim()
-
-                inputText(
-                    service,
-                    text
-                )
-            }
-
-            normalized.startsWith("напиши ") -> {
-
-                val text =
-                    command
-                        .substringAfter(
-                            "напиши ",
-                            ""
-                        )
-                        .trim()
-
-                inputText(
-                    service,
-                    text
-                )
-            }
-
-            normalized == "онови екран" ||
-                    normalized == "оновити екран" -> {
-
-                updateScreen()
-
-                showResult(
-                    "🔄 Екран оновлено"
-                )
-            }
-
+            normalized.contains("прокрути вниз") || normalized.contains("гортай вниз") ||
+                normalized.contains("скроль вниз") -> showResult(service.executeAction(actionJson("SCROLL_FORWARD", "")))
+            normalized.contains("прокрути вгору") || normalized.contains("гортай вгору") ||
+                normalized.contains("скроль вгору") -> showResult(service.executeAction(actionJson("SCROLL_BACKWARD", "")))
+            normalized.startsWith("натисни ") ->
+                showResult(service.executeAction(actionJson("CLICK_TEXT", command.substringAfter("натисни ").trim())))
+            normalized.startsWith("відкрий ") ->
+                showResult(service.executeAction(actionJson("CLICK_TEXT", command.substringAfter("відкрий ").trim())))
+            normalized.startsWith("введи ") ->
+                showResult(service.executeAction(actionJson("INPUT_TEXT", command.substringAfter("введи ").trim())))
+            normalized.startsWith("напиши ") ->
+                showResult(service.executeAction(actionJson("INPUT_TEXT", command.substringAfter("напиши ").trim())))
             else -> {
-
-                showResult(
-                    """
-                    ❓ Не знаю цю команду.
-
-                    Спробуй:
-                    • назад
-                    • додому
-                    • прокрути вниз
-                    • прокрути вгору
-                    • натисни Налаштування
-                    • введи Сергій
-                    """.trimIndent()
-                )
+                updateScreen()
+                showResult("Екран оновлено.")
             }
         }
     }
 
-    private fun clickElement(
-        service: AIAccessibilityService,
-        text: String
-    ) {
+    private fun actionJson(action: String, value: String): String =
+        org.json.JSONObject().put("action", action).put("value", value).toString()
 
-        if (text.isEmpty()) {
-
-            showResult(
-                "❌ Не вказано, що натиснути"
-            )
-
+    private fun askCloudAssistant(message: String) {
+        val baseUrl = secureStore.get("server_url")
+        val token = secureStore.get("device_token")
+        if (baseUrl.isBlank() || token.isBlank()) {
+            showResult("Хмарне ядро не налаштоване. Вкажи HTTPS-адресу backend і токен пристрою, потім збережи підключення.")
             return
         }
 
-        val json =
-            """
-            {
-                "action": "CLICK_TEXT",
-                "value": ${quoteJson(text)}
+        binding.executeButton.isEnabled = false
+        binding.aiResultText.text = "ПРОМЕТЕЙ обробляє повідомлення…"
+        val historySnapshot = conversation.toList()
+        networkExecutor.execute {
+            try {
+                val answer = PrometheusApiClient(baseUrl, token).respond(message, historySnapshot)
+                runOnUiThread {
+                    conversation.add("user" to message)
+                    conversation.add("assistant" to answer)
+                    while (conversation.size > 12) conversation.removeAt(0)
+                    binding.aiResultText.text = answer
+                    binding.executeButton.isEnabled = true
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    binding.aiResultText.text = "Помилка зв'язку з ПРОМЕТЕЄМ: ${error.message ?: "невідома помилка"}"
+                    binding.executeButton.isEnabled = true
+                }
             }
-            """.trimIndent()
-
-        val result =
-            service.executeAction(json)
-
-        showResult(result)
-    }
-
-    private fun inputText(
-        service: AIAccessibilityService,
-        text: String
-    ) {
-
-        if (text.isEmpty()) {
-
-            showResult(
-                "❌ Немає тексту для введення"
-            )
-
-            return
         }
-
-        val json =
-            """
-            {
-                "action": "INPUT_TEXT",
-                "value": ${quoteJson(text)}
-            }
-            """.trimIndent()
-
-        val result =
-            service.executeAction(json)
-
-        showResult(result)
     }
 
-    private fun quoteJson(
-        value: String
-    ): String {
-
-        return "\"" +
-                value
-                    .replace("\\", "\\\\")
-                    .replace("\"", "\\\"")
-                    .replace("\n", "\\n")
-                    .replace("\r", "\\r") +
-                "\""
-    }
-
-    private fun showResult(
-        text: String
-    ) {
-
-        binding.aiResultText.text =
-            text
-
+    private fun showResult(text: String) {
+        binding.aiResultText.text = text
         updateScreen()
     }
 
     private fun updateScreen() {
-
-        val connected =
-            AIAccessibilityService.serviceConnected
-
-        val events =
-            AIAccessibilityService.eventCount
-
-        binding.statusText.text =
-            if (connected) {
-                "🟢 SERVICE CONNECTED"
-            } else {
-                "🔴 SERVICE NOT CONNECTED"
-            }
-
-        binding.eventsText.text =
-            "EVENTS: $events"
-
-        val screen =
-            AIAccessibilityService.latestScreen
-
-        binding.screenText.text =
-            if (screen.isBlank()) {
-
-                "SCREEN DATA NOT AVAILABLE"
-
-            } else {
-
-                "🟢 SCREEN DATA AVAILABLE\n\n$screen"
-            }
+        val connected = AIAccessibilityService.serviceConnected
+        binding.statusText.text = if (connected) "🟢 КЕРУВАННЯ ТЕЛЕФОНОМ ПІДКЛЮЧЕНО" else "⚪ КЕРУВАННЯ ТЕЛЕФОНОМ НЕ ПІДКЛЮЧЕНО"
+        binding.eventsText.text = "ПОДІЙ: ${AIAccessibilityService.eventCount}"
+        val screen = AIAccessibilityService.latestScreen
+        binding.screenText.text = if (screen.isBlank()) "ДАНІ ЕКРАНА ПОКИ НЕДОСТУПНІ" else "ДАНІ ЕКРАНА (доступні сервісу):\n\n$screen"
     }
 
     override fun onDestroy() {
-
-        handler.removeCallbacks(
-            screenUpdater
-        )
-
+        handler.removeCallbacks(screenUpdater)
+        networkExecutor.shutdownNow()
         _binding = null
-
         super.onDestroy()
     }
 }
